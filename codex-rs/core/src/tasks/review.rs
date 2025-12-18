@@ -24,6 +24,9 @@ use codex_protocol::user_input::UserInput;
 use super::SessionTask;
 use super::SessionTaskContext;
 
+const REVIEW_INTERRUPTED_ASSISTANT_MESSAGE: &str =
+    "Review was interrupted. Please re-run /review and wait for it to complete.";
+
 #[derive(Clone, Copy)]
 pub(crate) struct ReviewTask;
 
@@ -59,7 +62,12 @@ impl SessionTask for ReviewTask {
             None => None,
         };
         if !cancellation_token.is_cancelled() {
+            let assistant_message = output
+                .as_ref()
+                .map(render_review_output_text)
+                .unwrap_or_else(|| REVIEW_INTERRUPTED_ASSISTANT_MESSAGE.to_string());
             exit_review_mode(session.clone_session(), output.clone(), ctx.clone()).await;
+            return Some(assistant_message);
         }
         None
     }
@@ -204,9 +212,7 @@ pub(crate) async fn exit_review_mode(
         (rendered, assistant_message)
     } else {
         let rendered = crate::client_common::REVIEW_EXIT_INTERRUPTED_TMPL.to_string();
-        let assistant_message =
-            "Review was interrupted. Please re-run /review and wait for it to complete."
-                .to_string();
+        let assistant_message = REVIEW_INTERRUPTED_ASSISTANT_MESSAGE.to_string();
         (rendered, assistant_message)
     };
 
