@@ -19,6 +19,7 @@ pub(crate) use legacy::LegacyFeatureToggles;
 pub enum Stage {
     Experimental,
     Beta {
+        name: &'static str,
         menu_description: &'static str,
         announcement: &'static str,
     },
@@ -28,6 +29,13 @@ pub enum Stage {
 }
 
 impl Stage {
+    pub fn beta_menu_name(self) -> Option<&'static str> {
+        match self {
+            Stage::Beta { name, .. } => Some(name),
+            _ => None,
+        }
+    }
+
     pub fn beta_menu_description(self) -> Option<&'static str> {
         match self {
             Stage::Beta {
@@ -61,8 +69,6 @@ pub enum Feature {
     // Experimental
     /// Use the single unified PTY-backed exec tool.
     UnifiedExec,
-    /// Enable experimental RMCP features such as OAuth login.
-    RmcpClient,
     /// Include the freeform apply_patch tool.
     ApplyPatchFreeform,
     /// Allow the model to request web searches.
@@ -79,12 +85,12 @@ pub enum Feature {
     RemoteModels,
     /// Allow model to call multiple tools in parallel (only for models supporting it).
     ParallelToolCalls,
-    /// Experimental skills injection (CLI flag-driven).
-    Skills,
     /// Experimental shell snapshotting.
     ShellSnapshot,
     /// Experimental TUI v2 (viewport) implementation.
     Tui2,
+    /// Enable discovery and injection of skills.
+    Skills,
 }
 
 impl Feature {
@@ -218,7 +224,6 @@ impl Features {
         let base_legacy = LegacyFeatureToggles {
             experimental_use_freeform_apply_patch: cfg.experimental_use_freeform_apply_patch,
             experimental_use_unified_exec_tool: cfg.experimental_use_unified_exec_tool,
-            experimental_use_rmcp_client: cfg.experimental_use_rmcp_client,
             tools_web_search: cfg.tools.as_ref().and_then(|t| t.web_search),
             tools_view_image: cfg.tools.as_ref().and_then(|t| t.view_image),
             ..Default::default()
@@ -235,7 +240,6 @@ impl Features {
                 .experimental_use_freeform_apply_patch,
 
             experimental_use_unified_exec_tool: config_profile.experimental_use_unified_exec_tool,
-            experimental_use_rmcp_client: config_profile.experimental_use_rmcp_client,
             tools_web_search: config_profile.tools_web_search,
             tools_view_image: config_profile.tools_view_image,
         };
@@ -321,40 +325,23 @@ pub const FEATURES: &[FeatureSpec] = &[
     },
     // Beta program. Rendered in the `/experimental` menu for users.
     FeatureSpec {
-        id: Feature::Skills,
-        key: "skills",
-        // stage: Stage::Beta {
-        //     menu_description: "Define new `skills` for the model",
-        //     announcement: "NEW! Try the new `skills` features. Enable in /experimental!",
-        // },
-        stage: Stage::Experimental,
-        default_enabled: false,
-    },
-    FeatureSpec {
         id: Feature::UnifiedExec,
         key: "unified_exec",
-        // stage: Stage::Beta {
-        //     menu_description: "Run long-running terminal commands in the background.",
-        //     announcement: "NEW! Try Background terminals for long running processes. Enable in /experimental!",
-        // },
-        stage: Stage::Experimental,
+        stage: Stage::Beta {
+            name: "Background terminal",
+            menu_description: "Run long-running terminal commands in the background.",
+            announcement: "NEW! Try Background terminals for long running processes. Enable in /experimental!",
+        },
         default_enabled: false,
     },
     FeatureSpec {
         id: Feature::ShellSnapshot,
         key: "shell_snapshot",
-        // stage: Stage::Beta {
-        //     menu_description: "Snapshot your shell environment to avoid re-running login scripts for every command.",
-        //     announcement: "NEW! Try shell snapshotting to make your Codex faster. Enable in /experimental!",
-        // },
-        stage: Stage::Experimental,
-        default_enabled: false,
-    },
-    // Unstable features.
-    FeatureSpec {
-        id: Feature::RmcpClient,
-        key: "rmcp_client",
-        stage: Stage::Experimental,
+        stage: Stage::Beta {
+            name: "Shell snapshot",
+            menu_description: "Snapshot your shell environment to avoid re-running login scripts for every command.",
+            announcement: "NEW! Try shell snapshotting to make your Codex faster. Enable in /experimental!",
+        },
         default_enabled: false,
     },
     FeatureSpec {
@@ -394,10 +381,10 @@ pub const FEATURES: &[FeatureSpec] = &[
         default_enabled: false,
     },
     FeatureSpec {
-        id: Feature::ShellSnapshot,
-        key: "shell_snapshot",
+        id: Feature::Skills,
+        key: "skills",
         stage: Stage::Experimental,
-        default_enabled: false,
+        default_enabled: true,
     },
     FeatureSpec {
         id: Feature::Tui2,
